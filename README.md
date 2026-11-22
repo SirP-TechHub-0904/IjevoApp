@@ -121,7 +121,7 @@ When submitting for review, provide the following in App Store Connect:
 ### 1. Generate a Release Upload Keystore
 If you have not yet created a production release keystore, run:
 ```powershell
-keytool -genkey -v -keystore C:\Users\JURAY\ijevo-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ijevo-key
+keytool -genkey -v -keystore path/to/ijevo-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ijevo-key
 ```
 
 ### 2. Configure `key.properties`
@@ -130,7 +130,7 @@ Create `mobile/android/key.properties` (this file is ignored by Git):
 storePassword=<YOUR_STORE_PASSWORD>
 keyPassword=<YOUR_KEY_PASSWORD>
 keyAlias=ijevo-key
-storeFile=C:/Users/JURAY/ijevo-release-key.jks
+storeFile=path/to/ijevo-release-key.jks
 ```
 
 ### 3. Build Production Android App Bundle (.aab)
