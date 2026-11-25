@@ -1,5 +1,3 @@
-using Hangfire;
-using Hangfire.SqlServer;
 using Ijevo.Api.Hubs;
 using Ijevo.Infrastructure.Data;
 using Ijevo.Infrastructure.Plaid;
@@ -34,23 +32,7 @@ builder.Services.AddPlaidInfrastructure(builder.Configuration);
 // 3. SignalR WebSockets (Instant Real-time Sync)
 builder.Services.AddSignalR();
 
-// 4. Hangfire Background Job Queue (Email Pool & Auto-retries)
-builder.Services.AddHangfire(configuration => configuration
-    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-    .UseSimpleAssemblyNameTypeSerializer()
-    .UseRecommendedSerializerSettings()
-    .UseSqlServerStorage(connectionString, new SqlServerStorageOptions
-    {
-        CommandBatchMaxTimeout = TimeSpan.FromMinutes(5),
-        SlidingInvisibilityTimeout = TimeSpan.FromMinutes(5),
-        QueuePollInterval = TimeSpan.Zero,
-        UseRecommendedIsolationLevel = true,
-        DisableGlobalLocks = true
-    }));
-
-builder.Services.AddHangfireServer();
-
-// 5. CORS for Flutter, Angular Portal & Website
+// 4. CORS for Flutter, Angular Portal & Website
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("IjevoCorsPolicy", policy =>
@@ -80,13 +62,10 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("IjevoCorsPolicy");
 
-// 6. Realtime SignalR Endpoint
+// 5. Realtime SignalR Endpoint
 app.MapHub<TransferHub>("/hubs/transfers");
 
-// 7. Hangfire Background Dashboard
-app.MapHangfireDashboard("/hangfire");
-
-// 8. Health & Info Endpoint
+// 6. Health & Info Endpoint
 app.MapGet("/api/health", () => Results.Ok(new
 {
     status = "Healthy",
