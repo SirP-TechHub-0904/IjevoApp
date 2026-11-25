@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.SqlServer;
 using Ijevo.Api.Hubs;
 using Ijevo.Infrastructure.Data;
+using Ijevo.Infrastructure.Plaid;
 using Ijevo.Shared.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,9 @@ builder.Services.AddDbContext<IjevoDbContext>((sp, options) =>
 {
     options.UseSqlServer(connectionString);
 });
+
+// 2b. Banking & Open Banking Services (Plaid)
+builder.Services.AddPlaidInfrastructure(builder.Configuration);
 
 // 3. SignalR WebSockets (Instant Real-time Sync)
 builder.Services.AddSignalR();

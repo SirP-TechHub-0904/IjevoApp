@@ -21,6 +21,7 @@ public class IjevoDbContext : DbContext
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<Transfer> Transfers => Set<Transfer>();
     public DbSet<Wallet> Wallets => Set<Wallet>();
+    public DbSet<LinkedBankAccount> LinkedBankAccounts => Set<LinkedBankAccount>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -51,6 +52,12 @@ public class IjevoDbContext : DbContext
             {
                 builder.Property(r => r.AccountNumber).HasConversion(encryptNullableConverter);
                 builder.Property(r => r.MobileNumber).HasConversion(encryptNullableConverter);
+            });
+
+            // Encrypt Plaid access token
+            modelBuilder.Entity<LinkedBankAccount>(builder =>
+            {
+                builder.Property(b => b.PlaidAccessToken).HasConversion(encryptConverter);
             });
         }
 
@@ -105,6 +112,19 @@ public class IjevoDbContext : DbContext
             builder.HasIndex(w => new { w.UserId, w.Currency }).IsUnique();
             builder.Property(w => w.Currency).HasMaxLength(3).IsRequired();
             builder.Property(w => w.Balance).HasPrecision(18, 4);
+        });
+
+        // LinkedBankAccount Configuration
+        modelBuilder.Entity<LinkedBankAccount>(builder =>
+        {
+            builder.HasKey(b => b.Id);
+            builder.HasIndex(b => new { b.UserId, b.PlaidAccountId }).IsUnique();
+            builder.Property(b => b.PlaidItemId).HasMaxLength(100).IsRequired();
+            builder.Property(b => b.PlaidAccountId).HasMaxLength(100).IsRequired();
+            builder.Property(b => b.InstitutionName).HasMaxLength(150);
+            builder.Property(b => b.AccountName).HasMaxLength(150);
+            builder.Property(b => b.AccountMask).HasMaxLength(10);
+            builder.Property(b => b.Currency).HasMaxLength(3);
         });
     }
 }

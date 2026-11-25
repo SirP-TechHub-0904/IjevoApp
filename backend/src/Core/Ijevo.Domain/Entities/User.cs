@@ -20,4 +20,5 @@ public class User
     public ICollection<Wallet> Wallets { get; set; } = new List<Wallet>();
     public ICollection<Recipient> Recipients { get; set; } = new List<Recipient>();
     public ICollection<Transfer> Transfers { get; set; } = new List<Transfer>();
+    public ICollection<LinkedBankAccount> LinkedBankAccounts { get; set; } = new List<LinkedBankAccount>();
 }
