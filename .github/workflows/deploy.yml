@@ -1,0 +1,177 @@
+name: Build & Deploy to Production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  # ============================================================
+  # 1. BUILD .NET 9 BACKEND API
+  # ============================================================
+  build-api:
+    name: Build .NET 9 API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore Dependencies
+        run: dotnet restore backend/Ijevo.slnx
+
+      - name: Publish API
+        run: dotnet publish backend/src/Presentation/Ijevo.Api/Ijevo.Api.csproj -c Release -o ./publish-api --no-restore
+
+      - name: Upload API Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-artifact
+          path: ./publish-api
+          retention-days: 1
+
+  # ============================================================
+  # 2. BUILD ANGULAR MARKETING WEBSITE
+  # ============================================================
+  build-website:
+    name: Build Angular Website (ijevosend.com)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: web/website/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: web/website
+        run: npm ci
+
+      - name: Build Production Website
+        working-directory: web/website
+        run: npm run build -- --configuration production
+
+      - name: Upload Website Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-artifact
+          path: web/website/dist/website/browser
+          retention-days: 1
+
+  # ============================================================
+  # 3. BUILD ANGULAR ADMIN PORTAL
+  # ============================================================
+  build-portal:
+    name: Build Angular Portal (platform.ijevosend.com)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: web/portal/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: web/portal
+        run: npm ci
+
+      - name: Build Production Portal
+        working-directory: web/portal
+        run: npm run build -- --configuration production
+
+      - name: Upload Portal Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-artifact
+          path: web/portal/dist/portal/browser
+          retention-days: 1
+
+  # ============================================================
+  # 4. DEPLOY TO PRODUCTION VPS VIA SECURE SSH
+  # ============================================================
+  deploy:
+    name: Deploy to Production VPS
+    needs: [build-api, build-website, build-portal]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download API Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: api-artifact
+          path: ./dist-api
+
+      - name: Download Website Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: website-artifact
+          path: ./dist-website
+
+      - name: Download Portal Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: portal-artifact
+          path: ./dist-portal
+
+      - name: Deploy API Binaries to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_SSH_HOST }}
+          username: ${{ secrets.VPS_SSH_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          source: "./dist-api/*"
+          target: "/var/www/ijevosend/api"
+          strip_components: 1
+
+      - name: Deploy Website Assets to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_SSH_HOST }}
+          username: ${{ secrets.VPS_SSH_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          source: "./dist-website/*"
+          target: "/var/www/ijevosend/web"
+          strip_components: 1
+
+      - name: Deploy Portal Assets to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_SSH_HOST }}
+          username: ${{ secrets.VPS_SSH_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          source: "./dist-portal/*"
+          target: "/var/www/ijevosend/portal"
+          strip_components: 1
+
+      - name: Restart API & Reload Nginx
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_SSH_HOST }}
+          username: ${{ secrets.VPS_SSH_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          script: |
+            chown -R www-data:www-data /var/www/ijevosend
+            chmod 600 /var/www/ijevosend/api/.env
+            systemctl restart ijevosend-api
+            systemctl reload nginx
+            echo "🚀 Ijevo Production deployment completed successfully!"
