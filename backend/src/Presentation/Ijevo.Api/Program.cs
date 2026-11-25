@@ -6,7 +6,11 @@ using Ijevo.Infrastructure.Plaid;
 using Ijevo.Shared.Security;
 using Microsoft.EntityFrameworkCore;
 
+// Load environment variables from .env file (traversing parent directories if run from subfolder)
+DotNetEnv.Env.TraversePath().Load();
+
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddEnvironmentVariables();
 
 // 1. Core Services & Security
 builder.Services.AddSingleton<IAesEncryptionService>(sp =>

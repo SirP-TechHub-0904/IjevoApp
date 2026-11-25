@@ -33,6 +33,11 @@ ios/.symlinks/
 ios/Flutter/Flutter.framework
 ios/Flutter/Flutter.podspec
 
+# Environment & Secrets
+.env
+*.env
+!.env.example
+
 # OS Generated
 .DS_Store
 Thumbs.db
