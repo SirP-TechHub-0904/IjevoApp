@@ -8,7 +8,7 @@ public class PlaidOptions
     public string Secret { get; set; } = string.Empty;
     public string Environment { get; set; } = "sandbox"; // sandbox | development | production
     public string ClientName { get; set; } = "Ijevo Technologies";
-    public List<string> CountryCodes { get; set; } = ["GB", "US"];
+    public List<string> CountryCodes { get; set; } = ["GB", "US", "CA", "IE", "FR", "ES", "NL", "DE", "IT", "BE", "PT"];
     public List<string> Products { get; set; } = ["auth"];
     public string? RedirectUri { get; set; }
 
