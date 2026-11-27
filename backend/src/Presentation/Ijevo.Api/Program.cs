@@ -7,6 +7,7 @@ using Ijevo.Infrastructure.Data.Services;
 using Ijevo.Infrastructure.Plaid;
 using Ijevo.Shared.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -38,6 +39,13 @@ builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 
 // 1c. JWT Authentication & Authorization
+if (string.IsNullOrWhiteSpace(jwtOptions.Key))
+{
+    throw new InvalidOperationException(
+        "CRITICAL SECURITY CONFIGURATION ERROR: 'Jwt:Key' is missing. " +
+        "Please configure Jwt__Key in your .env file or server environment variables.");
+}
+
 byte[] jwtKeyBytes;
 try
 {
@@ -139,16 +147,18 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// Forwarded headers for Nginx reverse proxy
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
 app.UseCors("IjevoCorsPolicy");
 
 app.UseAuthentication();

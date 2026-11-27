@@ -12,12 +12,12 @@ class AppConfig {
     }
 
     if (isProduction) {
-      return 'https://api.ijevosend.com';
+      return 'https://secureijevo.ijevosend.com';
     }
 
-    // Local Development
-    // Uses localhost:5261 (mapped directly over USB via ADB reverse on Android, or native localhost on iOS/Web/Desktop)
-    return 'http://localhost:5261';
+    // Default to the live production API so developers and users run seamlessly
+    // without requiring manual --dart-define flags or local backend setup.
+    return 'https://secureijevo.ijevosend.com';
   }
 
   static const String appName = 'Ijevo Send';
