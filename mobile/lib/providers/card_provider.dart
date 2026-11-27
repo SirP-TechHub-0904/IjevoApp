@@ -18,7 +18,7 @@ class CardState {
 }
 
 class CardNotifier extends StateNotifier<CardState> {
-  CardNotifier() : super(const CardState(cards: SavedCardModel.initialCards));
+  CardNotifier() : super(const CardState(cards: []));
 
   void addCard(SavedCardModel card) {
     state = state.copyWith(

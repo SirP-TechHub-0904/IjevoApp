@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/back_circle_button.dart';
@@ -13,7 +14,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _emailController = TextEditingController(text: 'ijeoma.uche@example.com');
+  final _emailController = TextEditingController();
   bool _isLoading = false;
 
   @override
@@ -32,17 +33,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.primary,
-          content: Text('Verification code sent to $input!'),
-        ),
-      );
-      context.push('/reset-password', extra: {'target': input});
+    try {
+      await ApiService.forgotPassword(input);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.primary,
+            content: Text('Verification code sent to $input!'),
+          ),
+        );
+        context.push('/reset-password', extra: {'target': input});
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+          ),
+        );
+      }
     }
   }
 
@@ -88,7 +101,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               TextField(
                 controller: _emailController,
                 decoration: InputDecoration(
-                  hintText: 'name@example.com or +44...',
+                  hintText: 'Enter your email or phone',
                   prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textSecondary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),

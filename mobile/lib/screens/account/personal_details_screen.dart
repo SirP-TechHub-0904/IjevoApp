@@ -604,7 +604,7 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Regulated Payment Rule: Your name must strictly match your bank account and government ID to prevent remittance delays.',
+                                'Regulated Payment Rule: Your name must strictly match your bank account and government ID to prevent transfer delays.',
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: AppColors.primaryDark,
                                   fontSize: 12,
@@ -883,8 +883,8 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
   // 4. PHONE NUMBER WITH SMS OTP VERIFICATION
   // =====================================================================
   void _showPhoneUpdateModal(BuildContext context, UserProfile user) {
-    final phoneController = TextEditingController(text: '+44 7922 889900');
-    final otpController = TextEditingController(text: '749201');
+    final phoneController = TextEditingController(text: user.phoneNumber);
+    final otpController = TextEditingController();
     bool otpSent = false;
 
     showModalBottomSheet(
@@ -962,7 +962,7 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'SMS code sent to ${phoneController.text}. Demo OTP code pre-filled.',
+                                  'SMS code sent to ${phoneController.text}. Please enter the code below.',
                                   style: AppTextStyles.bodySmall.copyWith(color: AppColors.primaryDark),
                                 ),
                               ),

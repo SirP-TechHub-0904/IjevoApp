@@ -18,7 +18,7 @@ class NotificationState {
 
 class NotificationNotifier extends StateNotifier<NotificationState> {
   NotificationNotifier()
-      : super(NotificationState(items: AppNotification.sampleNotifications));
+      : super(const NotificationState(items: []));
 
   void markAsRead(String id) {
     state = state.copyWith(

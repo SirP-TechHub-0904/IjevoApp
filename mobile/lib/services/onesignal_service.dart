@@ -26,6 +26,22 @@ class OneSignalService {
     OneSignal.initialize(targetAppId);
     _isInitialized = true;
     debugPrint('OneSignal initialized with App ID: $targetAppId');
+
+    // Handle push notification clicks and route deep-linking
+    OneSignal.Notifications.addClickListener((event) {
+      try {
+        final data = event.notification.additionalData;
+        if (data != null && data.containsKey('route')) {
+          final route = data['route'] as String?;
+          if (route != null && route.isNotEmpty) {
+            debugPrint('OneSignal clicked: Deep-linking to route $route');
+            appRouter.push(route);
+          }
+        }
+      } catch (e) {
+        debugPrint('OneSignal click navigation error: $e');
+      }
+    });
   }
 
   void login(String externalId) {

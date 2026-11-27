@@ -361,7 +361,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
 
             const SizedBox(height: 32),
-            Text('SESSION & DEMO CONTROLS', style: AppTextStyles.label),
+            Text('SESSION CONTROLS', style: AppTextStyles.label),
             const SizedBox(height: 10),
 
             // Log Out Button
@@ -387,7 +387,7 @@ class SettingsScreen extends ConsumerWidget {
               onPressed: () => _confirmResetFreshInstall(context, notifier),
               icon: const Icon(Icons.refresh, color: AppColors.textSecondary, size: 18),
               label: Text(
-                'Reset to Fresh Install (Test First-Time Launch)',
+                'Reset App Data (Clear Cache)',
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
               ),
             ),

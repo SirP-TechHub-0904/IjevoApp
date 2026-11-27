@@ -75,5 +75,5 @@ Output: `build/ios/ipa/Ijevo.ipa`
 
 ## 📄 License & Brand Guidelines
 
-Proprietary software. © 2026 **Ijevo Remittance Ltd**.  
+Proprietary software. © 2026 **Ijevo Send Ltd**.  
 See the root [README.md](../README.md) and [BRAND_GUIDELINES.md](../brand%20images/BRAND_GUIDELINES.md) for full project specifications.

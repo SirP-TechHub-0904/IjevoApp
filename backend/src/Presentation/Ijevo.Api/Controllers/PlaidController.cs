@@ -1,13 +1,16 @@
+using System.Security.Claims;
 using Ijevo.Application.DTOs.Plaid;
 using Ijevo.Application.Interfaces;
 using Ijevo.Domain.Entities;
 using Ijevo.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ijevo.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class PlaidController : ControllerBase
 {
@@ -25,22 +28,31 @@ public class PlaidController : ControllerBase
         _logger = logger;
     }
 
+    private Guid GetUserId()
+    {
+        var sub = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+               ?? User.FindFirst("sub")?.Value;
+        if (!Guid.TryParse(sub, out var userId))
+        {
+            throw new UnauthorizedAccessException("Invalid or missing user identity claim in token.");
+        }
+        return userId;
+    }
+
     /// <summary>
     /// Generates a Plaid Link Token required by the mobile app (Flutter) to launch Plaid Link UI.
     /// </summary>
     [HttpPost("link-token")]
     public async Task<IActionResult> CreateLinkToken(
         [FromBody] CreateLinkTokenRequestDto request,
-        [FromQuery] Guid? userId,
         CancellationToken cancellationToken)
     {
-        // Use provided userId or fallback to a demo/default user ID
-        var clientUserId = userId?.ToString() ?? "demo_user_ijevo";
+        var currentUserId = GetUserId();
 
         try
         {
             var result = await _plaidService.CreateLinkTokenAsync(
-                clientUserId,
+                currentUserId.ToString(),
                 request.RedirectUri,
                 request.PaymentId,
                 cancellationToken);
@@ -49,7 +61,7 @@ public class PlaidController : ControllerBase
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Failed to create Plaid link token");
+            _logger.LogError(ex, "Failed to create Plaid link token for user {UserId}", currentUserId);
             return StatusCode(StatusCodes.Status502BadGateway, new { error = "Plaid API error", details = ex.Message });
         }
     }
@@ -60,12 +72,18 @@ public class PlaidController : ControllerBase
     [HttpPost("exchange-public-token")]
     public async Task<IActionResult> ExchangePublicToken(
         [FromBody] ExchangePublicTokenRequestDto request,
-        [FromQuery] Guid? userId,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.PublicToken))
         {
             return BadRequest(new { error = "public_token is required." });
+        }
+
+        var currentUserId = GetUserId();
+        var targetUser = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == currentUserId, cancellationToken);
+        if (targetUser == null)
+        {
+            return Unauthorized(new { error = "Authenticated user not found in database." });
         }
 
         try
@@ -76,33 +94,7 @@ public class PlaidController : ControllerBase
             // 2. Fetch the accounts under this item
             var accounts = await _plaidService.GetAccountsWithBalanceAsync(accessToken, cancellationToken: cancellationToken);
 
-            // 3. Resolve or create user if needed
-            User? targetUser = null;
-            if (userId.HasValue)
-            {
-                targetUser = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId.Value, cancellationToken);
-            }
-
-            if (targetUser == null)
-            {
-                // Fallback to first user or demo user
-                targetUser = await _dbContext.Users.FirstOrDefaultAsync(cancellationToken);
-                if (targetUser == null)
-                {
-                    targetUser = new User
-                    {
-                        Id = userId ?? Guid.NewGuid(),
-                        Email = "demo@ijevosend.com",
-                        FirstName = "Ijevo",
-                        LastName = "Customer",
-                        PhoneNumber = "+447000000000"
-                    };
-                    _dbContext.Users.Add(targetUser);
-                    await _dbContext.SaveChangesAsync(cancellationToken);
-                }
-            }
-
-            // 4. Persist linked bank accounts in database
+            // 3. Persist linked bank accounts in database
             var savedAccounts = new List<LinkedBankAccount>();
             foreach (var acc in accounts)
             {
@@ -155,24 +147,21 @@ public class PlaidController : ControllerBase
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Failed to exchange Plaid public token");
+            _logger.LogError(ex, "Failed to exchange Plaid public token for user {UserId}", currentUserId);
             return StatusCode(StatusCodes.Status502BadGateway, new { error = "Plaid token exchange failed", details = ex.Message });
         }
     }
 
     /// <summary>
-    /// Gets all active linked bank accounts for a user.
+    /// Gets all active linked bank accounts for the authenticated user.
     /// </summary>
     [HttpGet("accounts")]
-    public async Task<IActionResult> GetLinkedAccounts([FromQuery] Guid? userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLinkedAccounts(CancellationToken cancellationToken)
     {
-        var query = _dbContext.LinkedBankAccounts.Where(b => b.IsActive);
-        if (userId.HasValue)
-        {
-            query = query.Where(b => b.UserId == userId.Value);
-        }
+        var currentUserId = GetUserId();
 
-        var accounts = await query
+        var accounts = await _dbContext.LinkedBankAccounts
+            .Where(b => b.UserId == currentUserId && b.IsActive)
             .Select(b => new
             {
                 b.Id,
@@ -198,10 +187,13 @@ public class PlaidController : ControllerBase
     [HttpGet("accounts/{id:guid}/balance")]
     public async Task<IActionResult> GetAccountBalance(Guid id, CancellationToken cancellationToken)
     {
-        var account = await _dbContext.LinkedBankAccounts.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        var currentUserId = GetUserId();
+        var account = await _dbContext.LinkedBankAccounts
+            .FirstOrDefaultAsync(b => b.Id == id && b.UserId == currentUserId && b.IsActive, cancellationToken);
+
         if (account == null)
         {
-            return NotFound(new { error = "Linked bank account not found." });
+            return NotFound(new { error = "Linked bank account not found or access denied." });
         }
 
         try
@@ -235,10 +227,13 @@ public class PlaidController : ControllerBase
         [FromQuery] decimal requiredAmount,
         CancellationToken cancellationToken)
     {
-        var account = await _dbContext.LinkedBankAccounts.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        var currentUserId = GetUserId();
+        var account = await _dbContext.LinkedBankAccounts
+            .FirstOrDefaultAsync(b => b.Id == id && b.UserId == currentUserId && b.IsActive, cancellationToken);
+
         if (account == null)
         {
-            return NotFound(new { error = "Linked bank account not found." });
+            return NotFound(new { error = "Linked bank account not found or access denied." });
         }
 
         try

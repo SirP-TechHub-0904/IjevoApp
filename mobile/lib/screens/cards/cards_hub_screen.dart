@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/back_circle_button.dart';
 import '../../widgets/ijevo_button.dart';
 
-class CardsHubScreen extends StatefulWidget {
+class CardsHubScreen extends ConsumerStatefulWidget {
   const CardsHubScreen({super.key});
 
   @override
-  State<CardsHubScreen> createState() => _CardsHubScreenState();
+  ConsumerState<CardsHubScreen> createState() => _CardsHubScreenState();
 }
 
-class _CardsHubScreenState extends State<CardsHubScreen> {
+class _CardsHubScreenState extends ConsumerState<CardsHubScreen> {
   bool _isFrozen = false;
   bool _showDetails = false;
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authProvider);
+    final cardholder = user.fullName.trim().isNotEmpty ? user.fullName.toUpperCase() : 'CARDHOLDER';
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -107,7 +111,7 @@ class _CardsHubScreenState extends State<CardsHubScreen> {
                             style: AppTextStyles.bodySmall.copyWith(color: Colors.white70, fontSize: 10),
                           ),
                           Text(
-                            'IJEOMA UCHE',
+                            cardholder,
                             style: AppTextStyles.bodyMedium.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                           ),
                         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/back_circle_button.dart';
@@ -7,14 +8,14 @@ import '../../widgets/ijevo_button.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String target;
-  const ResetPasswordScreen({super.key, this.target = 'ijeoma.uche@example.com'});
+  const ResetPasswordScreen({super.key, this.target = ''});
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
 }
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
-  final _otpController = TextEditingController(text: '482910');
+  final _otpController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -42,9 +43,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       return;
     }
 
-    if (newPass.length < 6) {
+    if (newPass.length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password must be at least 6 characters')),
+        const SnackBar(content: Text('Password must be at least 8 characters')),
       );
       return;
     }
@@ -57,17 +58,34 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: AppColors.primary,
-          content: Text('Password reset successfully! You can now log in.'),
-        ),
+    try {
+      await ApiService.resetPassword(
+        email: widget.target,
+        code: code,
+        newPassword: newPass,
       );
-      context.go('/home');
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppColors.primary,
+            content: Text('Password reset successfully! Please log in with your new password.'),
+          ),
+        );
+        context.go('/login');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+          ),
+        );
+      }
     }
   }
 
@@ -106,8 +124,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 24, letterSpacing: 8, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
+                  hintText: '••••••',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  helperText: 'Demo code 482910 prefilled',
                 ),
               ),
 

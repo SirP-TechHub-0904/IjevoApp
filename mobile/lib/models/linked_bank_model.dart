@@ -15,14 +15,16 @@ class LinkedBankModel {
     this.isDefault = false,
   });
 
-  static const List<LinkedBankModel> initialBanks = [
-    LinkedBankModel(
-      id: 'bank_lloyds',
-      bankName: 'Lloyds Bank PLC',
-      sortCode: '30-94-81',
-      accountNumber: '•••• 5591',
+  factory LinkedBankModel.fromPlaidJson(Map<String, dynamic> json) {
+    return LinkedBankModel(
+      id: json['id']?.toString() ?? '',
+      bankName: json['institutionName'] ?? json['accountName'] ?? 'Linked Bank',
+      sortCode: json['accountSubtype'] ?? 'Open Banking',
+      accountNumber: '•••• ${json['accountMask'] ?? '0000'}',
       isConnected: true,
-      isDefault: true,
-    ),
-  ];
+      isDefault: json['isDefault'] == true,
+    );
+  }
+
+  static const List<LinkedBankModel> initialBanks = [];
 }

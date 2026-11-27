@@ -100,7 +100,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/verify-email',
       builder: (context, state) {
-        final email = state.extra as String? ?? 'ijeoma.uche@example.com';
+        final email = state.extra as String? ?? '';
         return VerifyEmailScreen(email: email);
       },
     ),

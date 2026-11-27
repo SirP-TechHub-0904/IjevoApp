@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry/sentry.dart';
 import 'router/app_router.dart';
 import 'services/local_notification_service.dart';
 import 'services/onesignal_service.dart';
@@ -27,9 +28,15 @@ void main() async {
     ),
   );
 
-  runApp(
-    const ProviderScope(
-      child: IjevoMobileApp(),
+  await Sentry.init(
+    (options) {
+      options.dsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');
+      options.tracesSampleRate = 1.0;
+    },
+    appRunner: () => runApp(
+      const ProviderScope(
+        child: IjevoMobileApp(),
+      ),
     ),
   );
 }

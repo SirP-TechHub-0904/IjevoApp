@@ -43,7 +43,7 @@ class _ConvertCurrencyScreenState extends ConsumerState<ConvertCurrencyScreen> {
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 700));
 
-    final success = ref.read(walletProvider.notifier).convertFunds(
+    final success = await ref.read(walletProvider.notifier).convertFunds(
           fromCurrency: 'GBP',
           toCurrency: 'NGN',
           fromAmount: _amount,

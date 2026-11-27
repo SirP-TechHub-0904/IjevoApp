@@ -1,12 +1,12 @@
-# Ijevo
+# Ijevo Send
 
-> Ijevo (Ijevo Ltd) is a cross-border consumer remittance and financial technology platform that enables instant, low-cost money transfers from the United Kingdom, Europe, and the United States to Africa (including Nigeria, Ghana, Kenya, South Africa, and Rwanda).
+> Ijevo Send (Ijevo Ltd) is a cross-border consumer money transfer and financial technology platform that enables instant, low-cost money transfers from the United Kingdom, Europe, and the United States to Africa (including Nigeria, Ghana, Kenya, South Africa, and Rwanda).
 
 ## Key Facts
 - **Headquarters**: London, United Kingdom.
-- **Service Type**: International remittance, cross-border mobile transfers, instant bank deposit.
+- **Service Type**: International money transfer, cross-border mobile transfers, instant bank deposit.
 - **Delivery Speed**: Transfers delivered within 60 seconds (instant settlement).
-- **Transfer Fees**: £0.00 transfer fee on standard remittances with zero hidden costs.
+- **Transfer Fees**: £0.00 transfer fee on standard transfers with zero hidden costs.
 - **Exchange Rates**: Fair, transparent real-time exchange rates with real-time currency conversion.
 - **Security**: Bank-grade 256-bit encryption, strict KYC compliance, and multi-tier fraud prevention.
 

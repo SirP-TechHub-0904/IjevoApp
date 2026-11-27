@@ -39,9 +39,9 @@ class ActivityState {
 class ActivityNotifier extends StateNotifier<ActivityState> {
   ActivityNotifier()
       : super(
-          ActivityState(
-            transactions: TransactionModel.sampleTransactions,
-            savedRecipients: RecipientModel.sampleRecipients,
+          const ActivityState(
+            transactions: [],
+            savedRecipients: [],
           ),
         );
 

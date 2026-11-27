@@ -14,6 +14,8 @@ class StorageService {
   static const String _keyUserPhone = 'user_phone';
   static const String _keyUserPassword = 'user_password';
   static const String _keyHasPromptedPostSignup = 'has_prompted_post_signup';
+  static const String _keyAuthToken = 'auth_token';
+  static const String _keyRefreshToken = 'refresh_token';
 
   static Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -80,24 +82,45 @@ class StorageService {
   // -------------------------------------------------------------
   // User Profile Caching
   // -------------------------------------------------------------
-  static String get userFullName => _prefs?.getString(_keyUserFullName) ?? 'Ijeoma Uche';
+  static String get userFullName => _prefs?.getString(_keyUserFullName) ?? '';
   static Future<void> setUserFullName(String val) async {
     await _prefs?.setString(_keyUserFullName, val);
   }
 
-  static String get userEmail => _prefs?.getString(_keyUserEmail) ?? 'ijeoma.uche@example.com';
+  static String get userEmail => _prefs?.getString(_keyUserEmail) ?? '';
   static Future<void> setUserEmail(String val) async {
     await _prefs?.setString(_keyUserEmail, val);
   }
 
-  static String get userPhone => _prefs?.getString(_keyUserPhone) ?? '+44 7911 123456';
+  static String get userPhone => _prefs?.getString(_keyUserPhone) ?? '';
   static Future<void> setUserPhone(String val) async {
     await _prefs?.setString(_keyUserPhone, val);
   }
 
-  static String get userPassword => _prefs?.getString(_keyUserPassword) ?? 'SecretPass123!';
+  static String get userPassword => _prefs?.getString(_keyUserPassword) ?? '';
   static Future<void> setUserPassword(String val) async {
     await _prefs?.setString(_keyUserPassword, val);
+  }
+
+  // -------------------------------------------------------------
+  // JWT & Session Tokens
+  // -------------------------------------------------------------
+  static String? get authToken => _prefs?.getString(_keyAuthToken);
+  static Future<void> setAuthToken(String? token) async {
+    if (token == null) {
+      await _prefs?.remove(_keyAuthToken);
+    } else {
+      await _prefs?.setString(_keyAuthToken, token);
+    }
+  }
+
+  static String? get refreshToken => _prefs?.getString(_keyRefreshToken);
+  static Future<void> setRefreshToken(String? token) async {
+    if (token == null) {
+      await _prefs?.remove(_keyRefreshToken);
+    } else {
+      await _prefs?.setString(_keyRefreshToken, token);
+    }
   }
 
   // -------------------------------------------------------------
@@ -106,6 +129,8 @@ class StorageService {
   static Future<void> clearSession() async {
     await _prefs?.setBool(_keyIsLoggedIn, false);
     await _prefs?.remove(_keyLastActiveTimestamp);
+    await _prefs?.remove(_keyAuthToken);
+    await _prefs?.remove(_keyRefreshToken);
   }
 
   // -------------------------------------------------------------

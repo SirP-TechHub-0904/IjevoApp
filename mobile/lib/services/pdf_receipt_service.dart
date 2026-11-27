@@ -197,7 +197,7 @@ class PdfReceiptService {
                     pw.SizedBox(width: 10),
                     pw.Expanded(
                       child: pw.Text(
-                        'Verified & cryptographically secured by Ijevo Remittance Ltd. '
+                        'Verified & cryptographically secured by Ijevo Send Ltd. '
                         'Regulated money transmission. This receipt serves as official proof of payment.',
                         style: pw.TextStyle(color: textSecondary, fontSize: 8),
                       ),

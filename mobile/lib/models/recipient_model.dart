@@ -32,46 +32,5 @@ class RecipientModel {
     return fullName.isNotEmpty ? fullName[0].toUpperCase() : '??';
   }
 
-  static const List<RecipientModel> sampleRecipients = [
-    RecipientModel(
-      id: 'rec_1',
-      fullName: 'Amina Bello',
-      countryCode: 'NG',
-      currencyCode: 'NGN',
-      type: RecipientType.bankAccount,
-      institutionName: 'Access Bank',
-      accountNumber: '0123456789',
-      initials: 'AB',
-    ),
-    RecipientModel(
-      id: 'rec_2',
-      fullName: 'Chidi Okafor',
-      countryCode: 'NG',
-      currencyCode: 'NGN',
-      type: RecipientType.bankAccount,
-      institutionName: 'GTBank',
-      accountNumber: '0987654321',
-      initials: 'CO',
-    ),
-    RecipientModel(
-      id: 'rec_3',
-      fullName: 'Kwame Mensah',
-      countryCode: 'GH',
-      currencyCode: 'GHS',
-      type: RecipientType.mobileMoney,
-      institutionName: 'MTN MoMo',
-      accountNumber: '+233 24 123 4567',
-      initials: 'KM',
-    ),
-    RecipientModel(
-      id: 'rec_4',
-      fullName: 'Zainab Danjuma',
-      countryCode: 'NG',
-      currencyCode: 'NGN',
-      type: RecipientType.bankAccount,
-      institutionName: 'Kuda Bank',
-      accountNumber: '2001122334',
-      initials: 'ZD',
-    ),
-  ];
+  static const List<RecipientModel> sampleRecipients = [];
 }

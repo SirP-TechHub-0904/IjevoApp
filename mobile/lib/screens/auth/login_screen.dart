@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/biometric_service.dart';
+import '../../services/storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../widgets/exit_confirmation_dialog.dart';
 import '../../widgets/ijevo_button.dart';
+import '../../widgets/ijevo_float_card.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,10 +20,28 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'ijeoma.uche@example.com');
-  final _passwordController = TextEditingController(text: 'SecretPass123!');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _canShowBiometrics = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometrics();
+  }
+
+  void _checkBiometrics() async {
+    final enabledInSettings = StorageService.biometricsEnabled;
+    final hasSession = StorageService.userEmail.isNotEmpty || StorageService.authToken != null;
+    final hardwareSupported = await BiometricService.canCheckBiometrics();
+    if (mounted) {
+      setState(() {
+        _canShowBiometrics = enabledInSettings && hasSession && hardwareSupported;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -32,35 +54,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    if (mounted) {
-      await ref.read(authProvider.notifier).login(email: _emailController.text.trim());
+    try {
+      await ref.read(authProvider.notifier).login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
       if (mounted) {
         setState(() => _isLoading = false);
+        IjevoFloatCard.showSuccess(context, 'Logged in successfully! Welcome back.');
         context.go('/home');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        IjevoFloatCard.showError(context, e.toString().replaceAll('Exception: ', ''));
       }
     }
   }
 
   void _onBiometricLogin() async {
-    final success = await BiometricService.authenticate(
-      reason: 'Log in to Ijevo with Biometrics',
-    );
-    if (success && mounted) {
-      await ref.read(authProvider.notifier).login();
+    try {
+      final success = await BiometricService.authenticate(
+        reason: 'Log in to Ijevo with Biometrics',
+      );
+      if (success && mounted) {
+        await ref.read(authProvider.notifier).login();
+        if (mounted) {
+          IjevoFloatCard.showSuccess(context, 'Biometric sign-in successful!');
+          context.go('/home');
+        }
+      } else if (mounted) {
+        IjevoFloatCard.showError(
+          context,
+          'Biometric verification was cancelled or not recognized. Please enter your password.',
+        );
+      }
+    } catch (e) {
       if (mounted) {
-        context.go('/home');
+        IjevoFloatCard.showError(context, 'Biometric error: $e');
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          final shouldExit = await showExitConfirmationDialog(context);
+          if (shouldExit) {
+            SystemNavigator.pop();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Form(
             key: _formKey,
@@ -116,7 +171,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
-                    hintText: 'name@example.com or +44...',
+                    hintText: 'Enter your email or phone',
                     prefixIcon: const Icon(Icons.person_outline, color: AppColors.textSecondary),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
@@ -170,37 +225,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _onLogin,
                 ),
 
-                const SizedBox(height: 20),
+                if (_canShowBiometrics) ...[
+                  const SizedBox(height: 20),
 
-                // Biometrics Shortcut
-                Center(
-                  child: InkWell(
-                    onTap: _onBiometricLogin,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSecondary,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.fingerprint, color: AppColors.primary, size: 24),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Quick Log In with Biometrics',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
+                  // Biometrics Shortcut
+                  Center(
+                    child: InkWell(
+                      onTap: _onBiometricLogin,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceSecondary,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.fingerprint, color: AppColors.primary, size: 24),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Quick Log In with Biometrics',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
 
                 const SizedBox(height: 36),
 
@@ -213,7 +270,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                     ),
                     InkWell(
-                      onTap: () => context.go('/signup'),
+                      onTap: () => context.push('/signup'),
                       child: Text(
                         'Sign Up',
                         style: AppTextStyles.bodySmall.copyWith(
@@ -230,6 +287,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

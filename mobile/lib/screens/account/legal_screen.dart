@@ -48,7 +48,7 @@ class LegalScreen extends StatelessWidget {
           _buildLegalTile(
             context: context,
             title: 'Company Registration Details',
-            subtitle: 'Ijevo Remit Ltd (Company No. 14298192)',
+            subtitle: 'Ijevo Technologies Ltd (Company No. 14298192)',
             slug: 'company',
           ),
 

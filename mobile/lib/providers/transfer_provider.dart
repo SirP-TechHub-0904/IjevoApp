@@ -21,10 +21,10 @@ class TransferState {
     this.selectedRecipient,
     this.promoCode,
     this.discount = 0.0,
-    this.paymentMethod = 'GBP Wallet',
-    this.paymentMethodSubtitle = 'Available balance: £345.50 • Instant debit',
-    this.paymentMethodBadge = 'Active Wallet',
-    this.paymentMethodType = 'wallet',
+    this.paymentMethod = 'Bank Transfer',
+    this.paymentMethodSubtitle = '',
+    this.paymentMethodBadge = '',
+    this.paymentMethodType = 'bank',
   });
 
   double get rate => selectedCountry.rateToGbp;
@@ -64,7 +64,7 @@ class TransferNotifier extends StateNotifier<TransferState> {
           TransferState(
             sendAmount: 100.0,
             selectedCountry: CountryModel.supportedCountries.first, // Nigeria by default
-            selectedRecipient: RecipientModel.sampleRecipients.first,
+            selectedRecipient: null,
           ),
         );
 
@@ -112,7 +112,7 @@ class TransferNotifier extends StateNotifier<TransferState> {
     state = TransferState(
       sendAmount: 100.0,
       selectedCountry: CountryModel.supportedCountries.first,
-      selectedRecipient: RecipientModel.sampleRecipients.first,
+      selectedRecipient: null,
     );
   }
 }

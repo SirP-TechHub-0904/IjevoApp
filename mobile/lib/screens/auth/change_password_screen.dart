@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/api_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -58,18 +59,34 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     }
 
     setState(() => _isLoading = true);
-    await StorageService.setUserPassword(newP);
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: AppColors.primary,
-          content: Text('Password updated successfully!'),
-        ),
+    try {
+      await ApiService.changePassword(
+        currentPassword: cur,
+        newPassword: newP,
       );
-      context.pop();
+      await StorageService.setUserPassword(newP);
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppColors.primary,
+            content: Text('Password updated successfully!'),
+          ),
+        );
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+          ),
+        );
+      }
     }
   }
 
@@ -93,7 +110,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               Text('Security & Passwords', style: AppTextStyles.h2),
               const SizedBox(height: 6),
               Text(
-                'Choose a strong, unique password to safeguard your Ijevo remittance account.',
+                'Choose a strong, unique password to safeguard your Ijevo Send account.',
                 style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary, height: 1.4),
               ),
 

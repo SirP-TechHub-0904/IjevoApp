@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/phone_country.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/back_circle_button.dart';
+import '../../widgets/exit_confirmation_dialog.dart';
 import '../../widgets/flag_avatar.dart';
 import '../../widgets/ijevo_button.dart';
+import '../../widgets/ijevo_float_card.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -18,16 +22,16 @@ class SignupScreen extends ConsumerStatefulWidget {
 
 class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController(text: 'Ijeoma Uche');
-  final _emailController = TextEditingController(text: 'ijeoma.uche@example.com');
-  final _phoneController = TextEditingController(text: '7911 123456');
-  final _passwordController = TextEditingController(text: 'SecretPass123!');
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _referralController = TextEditingController();
 
   PhoneCountry _selectedCountry = kPhoneCountries.first;
 
   bool _obscurePassword = true;
-  bool _agreedToTerms = true;
+  bool _agreedToTerms = false;
   bool _isLoading = false;
   bool _showReferral = false;
 
@@ -179,48 +183,87 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   void _onSignup() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_agreedToTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please accept the Terms of Service to continue')),
-      );
+      IjevoFloatCard.showError(context, 'Please accept the Terms of Service to continue');
       return;
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
 
     final email = _emailController.text.trim();
     final name = _nameController.text.trim();
-    final phone = '${_selectedCountry.dialCode} ${_phoneController.text.trim()}';
+    var cleanPhone = _phoneController.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    while (cleanPhone.startsWith('0')) {
+      cleanPhone = cleanPhone.substring(1);
+    }
+    final phone = '${_selectedCountry.dialCode}$cleanPhone';
     final password = _passwordController.text.trim();
+    final referral = _referralController.text.trim();
 
-    // Save profile and reset post-signup prompt tracker
-    await StorageService.setUserFullName(name);
-    await StorageService.setUserEmail(email);
-    await StorageService.setUserPhone(phone);
-    await StorageService.setUserPassword(password);
-    await StorageService.setHasSeenOnboarding(true);
-    await StorageService.setHasPromptedPostSignup(false);
+    try {
+      final parts = name.split(' ');
+      final firstName = parts.first;
+      final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : 'User';
 
-    if (mounted) {
-      // Direct navigation to Email OTP Verification (no popups on signup)
-      context.push('/verify-email', extra: email);
+      await StorageService.setUserFullName(name);
+      await StorageService.setUserEmail(email);
+      await StorageService.setUserPhone(phone);
+      await StorageService.setUserPassword(password);
+      await StorageService.setHasSeenOnboarding(true);
+      await StorageService.setHasPromptedPostSignup(false);
+
+      await ref.read(authProvider.notifier).signup(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+        referralCode: referral.isNotEmpty ? referral : null,
+      );
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+        IjevoFloatCard.showSuccess(context, 'Account created! Please verify your email.');
+        context.push('/verify-email', extra: email);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        IjevoFloatCard.showError(context, e.toString().replaceAll('Exception: ', ''));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(8.0),
-          child: BackCircleButton(),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          final shouldExit = await showExitConfirmationDialog(context);
+          if (shouldExit) {
+            SystemNavigator.pop();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          leading: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: BackCircleButton(
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/login');
+                }
+              },
+            ),
+          ),
+          title: Text('Sign Up', style: AppTextStyles.h3),
         ),
-        title: Text('Sign Up', style: AppTextStyles.h3),
-      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -244,7 +287,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    hintText: 'e.g. Ijeoma Uche',
+                    hintText: 'Enter your full legal name',
                     prefixIcon: const Icon(Icons.person_outline, color: AppColors.textSecondary),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
@@ -260,7 +303,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
-                    hintText: 'name@example.com',
+                    hintText: 'Enter your email address',
                     prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textSecondary),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
@@ -308,8 +351,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       child: TextFormField(
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
+                        onChanged: (val) {
+                          if (val.startsWith('0')) {
+                            final stripped = val.replaceFirst(RegExp(r'^0+'), '');
+                            _phoneController.value = TextEditingValue(
+                              text: stripped,
+                              selection: TextSelection.collapsed(offset: stripped.length),
+                            );
+                          }
+                        },
                         decoration: InputDecoration(
-                          hintText: '7911 123456',
+                          hintText: 'Enter mobile number',
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         validator: (v) => (v == null || v.trim().length < 6) ? 'Enter a valid phone number' : null,
@@ -327,7 +379,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    hintText: 'Create a secure password',
+                    hintText: 'Enter your password',
                     prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textSecondary),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -371,7 +423,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     controller: _referralController,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
-                      hintText: 'e.g. IJEOMA20',
+                      hintText: 'Enter referral code (optional)',
                       prefixIcon: const Icon(Icons.card_giftcard, color: AppColors.primary),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                       helperText: 'Get £5 off your first transfer of £50+',
@@ -427,7 +479,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                     ),
                     InkWell(
-                      onTap: () => context.go('/login'),
+                      onTap: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/login');
+                        }
+                      },
                       child: Text(
                         'Log In',
                         style: AppTextStyles.bodySmall.copyWith(
@@ -443,6 +501,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

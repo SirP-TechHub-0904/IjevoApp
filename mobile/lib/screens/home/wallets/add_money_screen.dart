@@ -35,18 +35,24 @@ class _AddMoneyScreenState extends ConsumerState<AddMoneyScreen> {
     if (amount <= 0) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    ref.read(walletProvider.notifier).addFunds(widget.walletId, amount);
-    ref.read(notificationProvider.notifier).addNotification(
-      title: 'Wallet Funded! 💳',
-      message: '$walletCurrencySymbol${amount.toStringAsFixed(2)} was successfully added to your $walletName.',
-      type: 'transfer',
-      route: '/home',
-    );
+    try {
+      await ref.read(walletProvider.notifier).addFunds(
+        widget.walletId,
+        amount,
+        paymentMethod: _selectedMethod,
+      );
 
-    setState(() => _isLoading = false);
-    if (mounted) {
+      if (!mounted) return;
+
+      ref.read(notificationProvider.notifier).addNotification(
+        title: 'Wallet Funded! 💳',
+        message: '$walletCurrencySymbol${amount.toStringAsFixed(2)} was successfully added to your $walletName.',
+        type: 'transfer',
+        route: '/home',
+      );
+
+      setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Added $walletCurrencySymbol${amount.toStringAsFixed(2)} to $walletName!'),
@@ -54,6 +60,16 @@ class _AddMoneyScreenState extends ConsumerState<AddMoneyScreen> {
         ),
       );
       Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 

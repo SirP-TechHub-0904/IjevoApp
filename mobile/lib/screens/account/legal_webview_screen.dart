@@ -57,7 +57,7 @@ class LegalWebViewScreen extends StatelessWidget {
         _buildDocHeader('User Agreement & Terms of Service', 'Version 2.4 • Effective November 2026'),
         _buildSectionTitle('1. Introduction & Overview'),
         _buildParagraph(
-          'Welcome to Ijevo Remit. This User Agreement governs your access to and use of the Ijevo mobile application, website, multi-currency wallets, and international payment services provided by Ijevo Remit Ltd.',
+          'Welcome to Ijevo Send. This User Agreement governs your access to and use of the Ijevo mobile application, website, multi-currency wallets, and international payment services provided by Ijevo Technologies Ltd.',
         ),
         _buildSectionTitle('2. Eligibility & Account Verification'),
         _buildParagraph(
@@ -86,7 +86,7 @@ class LegalWebViewScreen extends StatelessWidget {
         _buildDocHeader('Privacy Policy & GDPR Compliance', 'Last Updated: November 2026'),
         _buildSectionTitle('1. Information We Collect'),
         _buildParagraph(
-          'We collect information necessary to facilitate safe money remittance, verify identity, and prevent fraudulent transactions. This includes legal name, date of birth, residential address, email, phone number, and transaction histories.',
+          'We collect information necessary to facilitate safe money transfers on Ijevo Send, verify identity, and prevent fraudulent transactions. This includes legal name, date of birth, residential address, email, phone number, and transaction histories.',
         ),
         _buildSectionTitle('2. How We Protect Your Data'),
         _buildParagraph(
@@ -111,7 +111,7 @@ class LegalWebViewScreen extends StatelessWidget {
         ),
         _buildSectionTitle('2. Analytics & Performance'),
         _buildParagraph(
-          'Anonymous crash reporting and performance telemetry help us improve remittance delivery speeds and user experience without logging personally identifiable financial credentials.',
+          'Anonymous crash reporting and performance telemetry help us improve transfer delivery speeds and user experience without logging personally identifiable financial credentials.',
         ),
       ],
     );
@@ -136,7 +136,7 @@ class LegalWebViewScreen extends StatelessWidget {
       children: [
         _buildDocHeader('Company Registration Details', 'Official Corporate Profile'),
         _buildSectionTitle('Legal Entity'),
-        _buildParagraph('Ijevo Remit Ltd\nRegistered in England and Wales\nCompany Registration Number: 14298192'),
+        _buildParagraph('Ijevo Technologies Ltd\nRegistered in England and Wales\nCompany Registration Number: 14298192'),
         _buildSectionTitle('Registered Office'),
         _buildParagraph('42 Highfield Road, Canary Wharf, London, E14 9GE, United Kingdom'),
         _buildSectionTitle('Contact Information'),

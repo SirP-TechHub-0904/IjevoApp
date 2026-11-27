@@ -1,4 +1,4 @@
-# Ijevo — Next-Generation Global Remittance & Multi-Currency Platform
+# Ijevo Send — Next-Generation Global Money Transfer & Multi-Currency Platform
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.24+-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![.NET](https://img.shields.io/badge/.NET-8.0%20%2F%209.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-Proprietary-00B074.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20Android%20%7C%20Web-0B192C.svg)](#)
 
-**Ijevo** is an institutional-grade, cross-border remittance and multi-currency banking platform engineered to deliver instant, low-cost money transfers across the UK, Europe, North America, and African corridors (Nigeria, Ghana, Kenya, and beyond).
+**Ijevo Send** is an institutional-grade, cross-border money transfer and multi-currency banking platform engineered to deliver instant, low-cost transfers across the UK, Europe, North America, and African corridors (Nigeria, Ghana, Kenya, and beyond).
 
 ---
 
@@ -41,7 +41,7 @@ The mobile client is built on **Flutter 3.x** utilizing an enterprise reactive s
 - **Security & Biometrics:** Hardware-backed biometric authentication (Face ID, Touch ID, Android BiometricPrompt) powered by `local_auth` and AES-encrypted keychain via `flutter_secure_storage`.
 - **Auto-Lock Mechanism:** Configurable idle inactivity auto-lock (immediate, 15m, 1h, 1d) via `AppLifecycleLockWrapper`.
 - **Push & Local Notifications:** Dual-tier architecture using OneSignal SDK for server-driven remote push alerts + `flutter_local_notifications` with custom channels for real-time transactional heads-up banners.
-- **Payment & Remittance Rails:**
+- **Payment & Money Transfer Rails:**
   - Multi-Currency Wallets: Instant balance management and conversion across GBP, EUR, CAD, and NGN.
   - Linked Bank (Open Banking): 1-tap UK bank debit payments.
   - Debit/Credit Cards: 3D Secure card funding.
@@ -209,11 +209,11 @@ npm run start
 
 - **Data Encryption:** All sensitive personal Identifiable Information (PII) and card tokens are encrypted at rest using AES-256 and transmitted exclusively over TLS 1.3.
 - **Zero-Logging of Card Numbers:** Full primary account numbers (PAN) are never stored in databases; only masked references and payment gateway tokens are retained.
-- **Regulatory Declarations:** Fully prepared for submission under FCA, FinCEN, and Central Bank remittance regulations with integrated transaction reference numbers and session audit trails.
+- **Regulatory Declarations:** Fully prepared for submission under FCA, FinCEN, and Central Bank money transmission regulations with integrated transaction reference numbers and session audit trails.
 
 ---
 
 ## 👥 Authors & Brand Rights
 
-© 2026 **Ijevo Remittance Ltd**. All Rights Reserved.  
+© 2026 **Ijevo Send Ltd**. All Rights Reserved.  
 Official brand assets, typography specifications, and color tokens are maintained in [BRAND_GUIDELINES.md](brand%20images/BRAND_GUIDELINES.md).

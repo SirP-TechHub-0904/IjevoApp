@@ -802,8 +802,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
               const SizedBox(height: 8),
 
-              // First 2 transactions
-              ...activity.transactions.take(2).map((tx) {
+              // Recent transactions (real data from API/database)
+              if (activity.transactions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.receipt_long_outlined, size: 36, color: AppColors.textSecondary),
+                        const SizedBox(height: 8),
+                        Text('No recent transfers', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 4),
+                        Text('Your transfer history will appear here', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ...activity.transactions.take(2).map((tx) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                   child: Container(

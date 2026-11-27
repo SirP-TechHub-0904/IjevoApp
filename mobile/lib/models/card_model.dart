@@ -24,14 +24,5 @@ class SavedCardModel {
     return '•••• •••• •••• $last4';
   }
 
-  static const List<SavedCardModel> initialCards = [
-    SavedCardModel(
-      id: 'card_1',
-      cardNumber: '4532890123459021',
-      cardholderName: 'IJEOMA UCHE',
-      expiryDate: '09/28',
-      brand: 'Visa',
-      isDefault: true,
-    ),
-  ];
+  static const List<SavedCardModel> initialCards = [];
 }

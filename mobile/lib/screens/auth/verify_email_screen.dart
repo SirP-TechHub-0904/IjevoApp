@@ -5,17 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/back_circle_button.dart';
 import '../../widgets/ijevo_button.dart';
+import '../../widgets/ijevo_float_card.dart';
 
 class VerifyEmailScreen extends ConsumerStatefulWidget {
   final String email;
 
   const VerifyEmailScreen({
     super.key,
-    this.email = 'ijeoma.uche@example.com',
+    this.email = '',
   });
 
   @override
@@ -23,7 +25,7 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 }
 
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
-  final _otpController = TextEditingController(text: '384920');
+  final _otpController = TextEditingController();
   bool _isLoading = false;
   int _timerSeconds = 45;
   Timer? _countdownTimer;
@@ -56,63 +58,104 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   void _onVerify() async {
     final code = _otpController.text.trim();
     if (code.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the 6-digit verification code')),
-      );
+      IjevoFloatCard.showError(context, 'Please enter the 6-digit verification code');
       return;
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
 
-    if (!mounted) return;
+    try {
+      final res = await ApiService.verifyOtp(email: widget.email, code: code);
+      final user = res['user'] as Map<String, dynamic>?;
+      final fullName = user != null ? '${user['firstName']} ${user['lastName']}'.trim() : widget.email;
 
-    // Log the user in and transition to Dashboard
-    await ref.read(authProvider.notifier).login(email: widget.email);
+      await ref.read(authProvider.notifier).syncUserFromApi(
+        email: widget.email,
+        fullName: fullName,
+      );
 
-    // Trigger system alert for account verification
-    ref.read(notificationProvider.notifier).addNotification(
-      title: 'Account Verified! ✅',
-      message: 'Your email (${widget.email}) has been verified successfully. Welcome to Ijevo!',
-      type: 'security',
-    );
+      if (!mounted) return;
 
-    if (mounted) {
+      // Trigger system alert for account verification
+      ref.read(notificationProvider.notifier).addNotification(
+        title: 'Account Verified! ✅',
+        message: 'Your email (${widget.email}) has been verified successfully. Welcome to Ijevo!',
+        type: 'security',
+      );
+
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: AppColors.primary,
-          content: Text('Email verified successfully! Welcome to Ijevo.'),
-        ),
+      IjevoFloatCard.showSuccess(
+        context,
+        'Email verified successfully! Welcome to Ijevo.',
+        title: 'Verified',
       );
       context.go('/home');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        IjevoFloatCard.showError(
+          context,
+          e.toString().replaceAll('Exception: ', ''),
+          title: 'Verification Failed',
+        );
+      }
     }
   }
 
-  void _onResend() {
+  void _onResend() async {
     if (_timerSeconds > 0) return;
     _startTimer();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.primary,
-        content: Text('New 6-digit code sent to ${widget.email}!'),
-      ),
-    );
+    try {
+      await ApiService.resendOtp(email: widget.email);
+      if (mounted) {
+        IjevoFloatCard.showSuccess(
+          context,
+          'New 6-digit code sent to ${widget.email}!',
+          title: 'Code Sent',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        IjevoFloatCard.showError(
+          context,
+          e.toString().replaceAll('Exception: ', ''),
+          title: 'Resend Failed',
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/login');
+        }
+      },
+      child: Scaffold(
         backgroundColor: Colors.white,
-        elevation: 0,
-        leading: const Padding(
-          padding: EdgeInsets.all(8.0),
-          child: BackCircleButton(),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          leading: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: BackCircleButton(
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/login');
+                }
+              },
+            ),
+          ),
+          title: Text('Email Verification', style: AppTextStyles.h3),
         ),
-        title: Text('Email Verification', style: AppTextStyles.h3),
-      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -224,6 +267,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

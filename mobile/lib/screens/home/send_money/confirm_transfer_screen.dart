@@ -6,6 +6,7 @@ import '../../../providers/card_provider.dart';
 import '../../../providers/linked_bank_provider.dart';
 import '../../../providers/transfer_provider.dart';
 import '../../../providers/wallet_provider.dart';
+import '../../../services/api_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/back_circle_button.dart';
@@ -67,6 +68,123 @@ class ConfirmTransferScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _promptPinAndPay(BuildContext context, WidgetRef ref, TransferState transfer) {
+    final pinController = TextEditingController();
+    bool isSubmitting = false;
+    String? pinError;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+            return Container(
+              padding: EdgeInsets.fromLTRB(24, 24, 24, 28 + bottomInset),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
+                ),
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primaryLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.shield_outlined, color: AppColors.primary, size: 28),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Enter Transaction PIN', style: AppTextStyles.h2),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Please enter your 4-digit security PIN to authorize this transfer.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: 200,
+                      child: TextField(
+                        controller: pinController,
+                        obscureText: true,
+                        maxLength: 4,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        autofocus: true,
+                        style: const TextStyle(fontSize: 24, letterSpacing: 12, fontWeight: FontWeight.bold),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          errorText: pinError,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    IjevoButton(
+                      text: isSubmitting ? 'Verifying PIN...' : 'Confirm Payment',
+                      isLoading: isSubmitting,
+                      onPressed: () async {
+                        final pin = pinController.text.trim();
+                        if (pin.length != 4) {
+                          setModalState(() => pinError = 'Enter 4 digits');
+                          return;
+                        }
+
+                        setModalState(() {
+                          isSubmitting = true;
+                          pinError = null;
+                        });
+
+                        try {
+                          await ApiService.verifyPin(pin);
+                        } catch (e) {
+                          setModalState(() {
+                            isSubmitting = false;
+                            pinError = e.toString().replaceAll('Exception: ', '');
+                          });
+                          return;
+                        }
+
+                        if (transfer.paymentMethodType == 'wallet') {
+                          final gbpWallet = ref.read(walletProvider).gbpWallet;
+                          if (gbpWallet != null) {
+                            ref.read(walletProvider.notifier).addFunds(gbpWallet.id, -transfer.sendAmount);
+                          }
+                        }
+
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) context.push('/send/success');
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -432,10 +550,10 @@ class ConfirmTransferScreen extends ConsumerWidget {
               text: 'Pay $sendFormatted',
               onPressed: () {
                 if (transfer.paymentMethodType == 'instant' ||
-                    (transfer.paymentMethod.contains('Instant') && !transfer.paymentMethod.contains('Lloyds'))) {
+                    (transfer.paymentMethod.contains('Instant') && !transfer.paymentMethod.contains('Lloyds') && !transfer.paymentMethod.contains('••••'))) {
                   context.push('/send/bank-picker');
                 } else {
-                  context.push('/send/success');
+                  _promptPinAndPay(context, ref, transfer);
                 }
               },
             ),

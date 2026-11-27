@@ -363,7 +363,7 @@ class _LinkCardScreenState extends ConsumerState<LinkCardScreen>
                 textCapitalization: TextCapitalization.characters,
                 enabled: !_isCardValidated,
                 decoration: const InputDecoration(
-                  hintText: 'e.g. IJEOMA UCHE',
+                  hintText: 'Name as shown on card',
                   prefixIcon: Icon(Icons.person_outline, color: AppColors.textSecondary),
                 ),
                 validator: (val) {
